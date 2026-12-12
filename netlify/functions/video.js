@@ -44,8 +44,8 @@ function isoWeek(d){
   return x.getUTCFullYear() + "-W" + String(week).padStart(2, "0");
 }
 const weekKey = (email) => "videoweek|" + encodeURIComponent(email) + "|" + isoWeek(new Date());
-// Une demande restée en attente ou en cours plus de 20 minutes est perdue : son quota est rendu tout de suite,
-// même si l'abonné ne revient pas la consulter. Les vidéos terminées ne sont jamais touchées.
+// Une demande perdue (bloquée, échouée, ou jamais enregistrée) rend son quota au prochain passage,
+// même si l'abonné ne revient pas la consulter. Les vidéos enregistrées (« saved ») ne sont jamais touchées.
 const DEMANDE_PERDUE_MS = 20 * 60 * 1000;
 async function rendreDemandesBloquees(email){
   try {
@@ -57,8 +57,12 @@ async function rendreDemandesBloquees(email){
         if (++vues > 300) return;
         const job = await store.get(b.key, { type: "json" });
         if (!job || job.refunded || job.source !== "quota") continue;
-        if (job.status !== "queued" && job.status !== "processing") continue;
-        if (Date.now() - (job.createdAt || 0) < DEMANDE_PERDUE_MS) continue;
+        const now = Date.now();
+        const bloquee = (job.status === "queued" || job.status === "processing") && now - (job.createdAt || 0) >= DEMANDE_PERDUE_MS;
+        const echouee = job.status === "failed";
+        const enregistrementBloque = job.status === "saving" && now - (job.savingAt || 0) > 10 * 60 * 1000;
+        const pretePerdue = job.status === "ready" && now - (job.readyAt || 0) > 3 * 60 * 1000;
+        if (!(bloquee || echouee || enregistrementBloque || pretePerdue)) continue;
         await refundOnce(email, b.key.slice(prefix.length));
       }
     }
