@@ -2014,6 +2014,129 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .think-lines span:nth-child(3){width:58%}
 .msg.ai .bubble.think{min-width:min(300px,100%)}
 
+/* ===== Galerie propre : vidéos et images (aperçus soignés, lecture au clic) ===== */
+.gx-plan{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--raised);border:1px solid var(--line)}
+.gx-plan .small{margin:0;line-height:1.5}
+.gx-badge{display:inline-flex;align-items:center;min-height:26px;padding:0 12px;border-radius:999px;background:var(--raised);border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
+.gx-badge:empty{display:none}
+.gx-card{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;box-shadow:0 1px 2px rgba(46,58,51,.04)}
+.gx-card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(46,58,51,.38);border-color:var(--line2)}
+.gx-media{background:linear-gradient(150deg,#e4ebe0 0%,#f3ece4 55%,#f0d9d1 100%)}
+.gx-media img,.gx-media video{position:relative;z-index:1}
+.gx-media video{background:transparent}
+.gx-ph{position:absolute;inset:0;display:grid;place-items:center;color:rgba(46,58,51,.42);z-index:0}
+.gx-ph svg{width:34px;height:34px}
+.gx-play{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:0;padding:0;background:rgba(255,253,248,.94);color:var(--text);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 24px -10px rgba(46,58,51,.5);transition:transform .2s ease,background .2s ease}
+.gx-play:hover{transform:translate(-50%,-50%) scale(1.06);background:var(--panel)}
+.gx-play:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.gx-play svg{width:20px;height:20px;margin-left:3px}
+.gx-media.is-playing .gx-play{display:none}
+.gx-broken video{visibility:hidden}
+.gx-broken .gx-play{display:none}
+.gx-broken .gx-ph::after{content:"Aperçu indisponible";position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
+.gx-body{gap:10px}
+.gx-prompt{font-size:13.5px;font-weight:500;line-height:1.45;min-height:2.9em}
+.gx-meta{font-size:11.5px;letter-spacing:.02em}
+.gx-actions .btn{width:100%;justify-content:center}
+.gx-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:48px 24px;border:1px dashed var(--line2);border-radius:16px;background:var(--panel);color:var(--muted)}
+.gx-empty svg{width:40px;height:40px;opacity:.55;margin-bottom:8px}
+.gx-empty b{font-weight:500;color:var(--text);font-size:15px}
+.gx-empty span{font-size:13px;max-width:360px;line-height:1.5}
+@media (max-width:600px){.gx-play{width:44px;height:44px}.gx-play svg{width:17px;height:17px}.gx-ph svg{width:26px;height:26px}.gx-prompt{min-height:0}}
+@media (prefers-reduced-motion:reduce){.gx-card,.gx-play{transition:none}.gx-card:hover,.gx-play:hover{transform:none}}
+
+/* ===== Espace connecté : finitions communes (en-têtes, cartes, champs, tableaux, téléphone) ===== */
+.adm-split{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.main:has(.page-head){position:relative;isolation:isolate}
+.main:has(.page-head)::before{content:"";position:absolute;inset:0 0 auto 0;height:380px;z-index:-1;pointer-events:none;background:radial-gradient(60% 100% at 88% 0%,rgba(155,181,154,.26),transparent 70%),radial-gradient(45% 85% at 8% 0%,rgba(232,180,166,.2),transparent 70%)}
+.page-head{position:relative;border-bottom:0;padding-bottom:28px}
+.page-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--line2),transparent 75%)}
+.page-head h1{font-size:clamp(30px,3.4vw,44px);letter-spacing:-.01em}
+.crumb{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 10px;border-radius:999px;background:rgba(255,253,248,.72);border:1px solid var(--line);color:var(--gold2);letter-spacing:.12em;margin-bottom:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.crumb::before{content:"";width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#9bb59a,#e8b4a6)}
+.card{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -30px rgba(46,58,51,.35);transition:border-color .25s ease,box-shadow .25s ease}
+.main :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.input):focus{outline:none;border-color:rgba(90,122,94,.55);box-shadow:0 0 0 4px rgba(90,122,94,.16);background:var(--panel)}
+.main .btn{transition:transform .15s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease}
+.main .btn:active{transform:translateY(1px)}
+.main .btn-accent{box-shadow:0 12px 24px -16px rgba(90,122,94,.85)}
+.main .btn-accent:hover{box-shadow:0 16px 28px -16px rgba(90,122,94,.95)}
+@media (max-width:760px){
+  .adm-split{grid-template-columns:minmax(0,1fr)}
+  .main{padding:24px 16px 80px}
+  .page-head h1{font-size:30px}
+  .main .card{padding:18px}
+  .main table{display:block;overflow-x:auto;max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){.card,.main .btn{transition:none}.main .btn:active{transform:none}}
+
+/* ===== Interface connectée, version améliorée : barre latérale, icônes en tuiles, cartes, aperçus, états vides ===== */
+.side{background:linear-gradient(180deg,#f5f1e8 0%,#ebe5d8 100%)}
+.side::before{content:"";position:absolute;left:0;right:0;top:0;height:240px;pointer-events:none;background:radial-gradient(90% 100% at 18% 0%,rgba(155,181,154,.3),transparent 70%)}
+.side>*{position:relative}
+.side-logo{font-size:32px;letter-spacing:.06em;margin:4px 8px 26px}
+.side-nav .nav-item{font-size:14.5px;font-weight:500}
+.nav-item .ico{width:30px;height:30px;flex:0 0 30px;padding:7px;box-sizing:border-box;border-radius:10px;background:rgba(155,181,154,.16);color:var(--gold2);transition:background-color .2s,color .2s,transform .2s}
+.nav-item:hover .ico{background:rgba(232,180,166,.24);transform:scale(1.05)}
+.nav-item.on{background:#fffdf8;color:var(--text);box-shadow:0 12px 26px -18px rgba(46,58,51,.5),inset 0 0 0 1px rgba(46,58,51,.06)}
+.nav-item.on .ico{background:linear-gradient(135deg,#9bb59a,#e8b4a6);color:#fffdf8}
+.side-nav>.nav-item:first-child .ico{background:rgba(255,253,248,.18);color:#fffdf8}
+.acct{background:linear-gradient(135deg,#fffdf8,#f6f0e6);box-shadow:0 16px 30px -24px rgba(46,58,51,.55)}
+.acct-av{background:linear-gradient(135deg,#9bb59a,#e8b4a6);color:#fffdf8;border:0;box-shadow:0 0 0 3px rgba(255,253,248,.95)}
+.page-head h1{font-size:clamp(32px,3.8vw,50px);line-height:1.02;letter-spacing:-.015em}
+.page-head p{font-size:15px;max-width:620px}
+@keyframes karatRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.main:has(.page-head) .page-head{animation:karatRise .55s cubic-bezier(.2,.7,.2,1) both}
+.main .card{animation:karatRise .6s cubic-bezier(.2,.7,.2,1) both}
+.kpi{overflow:hidden}
+.kpi::before{content:"";position:absolute;left:22px;right:22px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,#9bb59a,#e8b4a6);opacity:.85}
+.kpi .k-v{font-size:48px}
+.empty{padding:52px 24px}
+.empty .ico{width:68px;height:68px;padding:18px;box-sizing:border-box;margin:0 auto 18px;border-radius:50%;background:linear-gradient(135deg,rgba(155,181,154,.32),rgba(232,180,166,.28));color:var(--gold2);box-shadow:0 0 0 8px rgba(155,181,154,.12)}
+.empty b{font-family:var(--display);font-size:22px;font-weight:500}
+.main tbody tr{transition:background-color .2s}
+.main tbody tr:hover td{background:rgba(155,181,154,.09)}
+.gx-media::after{content:"Image";position:absolute;top:10px;left:10px;z-index:3;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:rgba(255,253,248,.92);color:var(--muted);border:1px solid var(--line);pointer-events:none}
+.gx-media.vid::after{content:"Vidéo"}
+.gx-go{height:48px;font-size:15px}
+@media (max-width:760px){.main{padding-top:28px}.kpi .k-v{font-size:40px}}
+@media (prefers-reduced-motion:reduce){.main:has(.page-head) .page-head,.main .card{animation:none}}
+
+/* ===== Images et vidéos : studio et galerie (refonte ciblée) ===== */
+.gx-layout{gap:32px}
+.gx-form{gap:14px;padding:22px;border-radius:20px;background:linear-gradient(180deg,var(--panel),#f8f4ec)}
+.gx-lbl{display:flex;align-items:center;gap:8px;color:var(--muted);letter-spacing:.12em;margin-top:4px}
+.gx-lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#9bb59a,#e8b4a6);flex:none}
+.gx-chip{transition:background .2s ease,color .2s ease,border-color .2s ease}
+.gx-chip:hover{background:var(--panel);border-color:rgba(90,122,94,.35)}
+.gx-go{height:50px;border-radius:14px;font-size:15px}
+.gx-gal-h{align-items:flex-end;padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.gx-gal-h h2{font-size:34px}
+.gx-sub{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.gx-badge{background:var(--panel)}
+.gx-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.gx-card{border-radius:18px;border-color:rgba(91,122,94,.16);box-shadow:0 1px 2px rgba(46,58,51,.04),0 18px 36px -28px rgba(46,58,51,.45)}
+.gx-card:hover{transform:translateY(-3px);box-shadow:0 24px 44px -26px rgba(46,58,51,.5)}
+.gx-media img,.gx-media video{transition:transform .5s ease}
+.gx-card:hover .gx-media img{transform:scale(1.03)}
+.gx-dur{position:absolute;left:10px;bottom:10px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(46,58,51,.72);color:#fffdf8;font-size:11.5px;letter-spacing:.04em;opacity:0;transition:opacity .25s ease}
+.gx-media.has-dur .gx-dur{opacity:1}
+.gx-dl{position:absolute;right:10px;top:10px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,253,248,.7);background:rgba(255,253,248,.88);color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 18px -10px rgba(46,58,51,.5);transition:transform .2s ease,background .2s ease;text-decoration:none}
+.gx-dl:hover{transform:scale(1.07);background:var(--panel)}
+.gx-dl:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.gx-dl svg{width:17px;height:17px}
+.gx-dl.is-busy{pointer-events:none}
+.gx-dl.is-busy svg{animation:gxSpin 1s linear infinite}
+@keyframes gxSpin{to{transform:rotate(360deg)}}
+.gx-broken .gx-dl{display:none}
+.gx-body{padding:16px 16px 18px;gap:8px}
+.gx-prompt{font-size:14px;font-weight:500;min-height:2.9em}
+.gx-meta{align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--raised);font-size:11.5px;color:var(--muted)}
+.gx-empty{position:relative;overflow:hidden;padding:56px 24px;border-radius:22px;border:1px solid var(--line);background:radial-gradient(60% 80% at 50% 0%,rgba(155,181,154,.24),transparent 70%),var(--panel)}
+.gx-empty svg{width:60px;height:60px;padding:15px;border-radius:50%;opacity:1;color:var(--gold2);background:linear-gradient(135deg,rgba(155,181,154,.38),rgba(232,180,166,.38));margin-bottom:14px}
+.gx-empty b{font-size:17px}
+@media (max-width:600px){.gx-grid{grid-template-columns:1fr 1fr;gap:12px}.gx-dl{width:32px;height:32px}.gx-dl svg{width:15px;height:15px}.gx-gal-h h2{font-size:28px}.gx-form{padding:18px}.gx-body{padding:12px 12px 14px}}
+@media (prefers-reduced-motion:reduce){.gx-media img,.gx-media video,.gx-dl{transition:none}.gx-card:hover .gx-media img{transform:none}.gx-dl.is-busy svg{animation:none}}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 
@@ -3724,7 +3847,7 @@ function vAdminOverview(){
       ${kpi("Revenu mensuel", money(mrr), "estimation brute")}
       ${kpi("Conversion", conv + " %", "comptes payants")}
     </div>
-    <div class="grid" style="grid-template-columns:1.6fr 1fr;align-items:start;margin-bottom:18px">
+    <div class="grid adm-split" style="align-items:start;margin-bottom:18px">
       <div class="card"><div class="card-h"><h3>Inscriptions · 14 jours</h3><span class="badge">${newWeek} cette semaine</span></div>${signupBars()}</div>
       <div class="card"><div class="card-h"><h3>Répartition des offres</h3></div>
         ${counts.map(c => `<div class="hbar"><span>${PLANS[c.k].name}</span><div class="track"><div class="fill" style="width:${paying.length ? c.n / paying.length * 100 : 0}%"></div></div><span class="v">${c.n}</span></div>`).join("")}
@@ -4524,8 +4647,12 @@ function isExpertPlan(){ const p = currentPlan(); return p === "expert" || p ===
 /* ---------- Pages Images et Vidéos : mise en page en deux colonnes, cartes, états ---------- */
 const GX_DOC_RE = /(carte|pi[eè]ce)\s+d'identit[eé]|passeport|permis\s+de\s+conduire|titre\s+de\s+s[eé]jour|carte\s+vitale|acte\s+de\s+naissance|convocation|\bfaux\s+(document|papier|billet|dipl[oô]me|passeport|permis|justificatif|cachet)|cachet\s+(officiel|de\s+la|de\s+l'|du\s+minist)|(affiche|flyer|avis|annonce|recrutement|recrute)[^.\n]{0,60}(police|gendarmerie|sheriff|bcso|pr[eé]fecture|mairie|tribunal|minist[eè]re)/i;
 const GX_REFUSAL = "Cette demande concerne un document officiel (pièce d'identité, convocation, cachet ou affiche d'administration). KARAT ne peut pas la générer. Reformulez votre demande.";
+const GX_DL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
 const gxErr = (title, msg) => `<div class="gx-err"><strong>${esc(title)}</strong>${esc(msg)}</div>`;
 const gxBar = id => `<div class="gx-progress"><i id="${id}"></i></div>`;
+const GX_FILM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>`;
+const GX_IMG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 2.5-2.5L20 18"/></svg>`;
+const GX_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg>`;
 const IMG_CHIPS = ["Logo sur un flyer, vert citron", "Affiche de concert rétro", "Miniature YouTube lisible", "Portrait style aquarelle"];
 
 // Formats proposés : le générateur produit le format le plus proche, puis KARAT recadre à la taille exacte
@@ -4608,8 +4735,7 @@ function vVideo(){
   const body = session
     ? `<div class="gx-layout">
         <aside class="card gx-form">
-          <p class="muted small" style="margin:0">${esc(videoIncludedText())}</p>
-          <p class="small" style="margin:0">Crédits disponibles : <b id="credit-balance">…</b> </p>
+          <div class="gx-plan"><span class="small muted">${esc(videoIncludedText())}</span><span class="small">Crédits disponibles : <b id="credit-balance">…</b></span></div>
           ${buy}
           ${vidRefBlock()}
           <div class="gx-lbl">Description</div>
@@ -4626,7 +4752,7 @@ function vVideo(){
           <div id="vid-out"></div>
         </aside>
         <section class="gx-gallery">
-          <div class="gx-gal-h"><h2>Mes vidéos</h2><span class="muted small" id="vid-badge"></span></div>
+          <div class="gx-gal-h"><div><h2>Mes vidéos</h2><p class="gx-sub">Conservées sur votre compte, prêtes à télécharger.</p></div><span class="gx-badge" id="vid-badge"></span></div>
           <div id="vid-list"></div>
         </section>
       </div>`
@@ -4646,11 +4772,24 @@ function creditUrl(){
 async function loadCredits(){
   const el = $("#credit-balance");
   if (!el || !session) return;
-  try{
+  const lire = async () => {
     const r = await fetch(`${CONFIG.CREDITS_ENDPOINT}?email=${enc(session.email)}`, { cache: "no-store" });
     const d = await r.json().catch(() => ({}));
-    el.textContent = r.ok ? (d.unlimited ? "illimités" : String(d.credits)) : "indisponible";
-  }catch(e){ el.textContent = "indisponible"; }
+    if (!r.ok) throw new Error(d.error || "indisponible");
+    return d;
+  };
+  try{
+    el.textContent = "…";
+    let d;
+    try { d = await lire(); }
+    catch (e) { await new Promise(res => setTimeout(res, 1500)); d = await lire(); }   // une seconde tentative
+    if (!el.isConnected) return;
+    el.textContent = d.unlimited ? "illimités" : String(d.credits);
+  }catch(e){
+    if (!el.isConnected) return;
+    el.textContent = "indisponible";
+    el.title = e && e.message && e.message !== "indisponible" ? e.message : "Rechargez la page dans un instant.";
+  }
 }
 
 /* ---------- Compteur de visiteurs en ligne (anonyme, sans compte) ---------- */
@@ -4700,26 +4839,40 @@ async function loadVideos(){
       ? `<div class="gx-grid">${items.map(v => {
           const src = `/.netlify/functions/video-file?email=${who}&id=${enc(v.id)}`;
           return `<article class="gx-card">
-            <div class="gx-media vid"><video src="${src}" controls preload="metadata" playsinline></video></div>
+            <div class="gx-media vid">
+              <div class="gx-ph" aria-hidden="true">${GX_FILM}</div>
+              <video src="${src}" preload="metadata" playsinline onerror="this.closest('.gx-media').classList.add('gx-broken')" onloadedmetadata="this.closest('.gx-media').classList.add('has-dur');this.parentElement.querySelector('.gx-dur').textContent=Math.max(1,Math.round(this.duration))+' s'"></video>
+              <span class="gx-dur" aria-hidden="true"></span>
+              <button type="button" class="gx-play" data-action="video-play" aria-label="Lire la vidéo : ${esc(v.prompt)}">${GX_PLAY}</button>
+              <button type="button" class="gx-dl" data-action="video-download" data-src="${src}" title="Télécharger" aria-label="Télécharger la vidéo">${GX_DL}</button>
+            </div>
             <div class="gx-body">
               <p class="gx-prompt">${esc(v.prompt)}</p>
               <div class="gx-meta">${new Date(v.createdAt).toLocaleString("fr-FR")}</div>
-              <div class="gx-actions"><button class="btn btn-line btn-sm" data-action="video-download" data-src="${src}" type="button">Télécharger</button></div>
             </div>
           </article>`;
         }).join("")}</div>`
-      : `<p class="muted small">Aucune vidéo pour l'instant.</p>`;
+      : `<div class="gx-empty">${GX_FILM}<b>Aucune vidéo pour l'instant</b><span>Décrivez une scène à gauche : elle apparaîtra ici.</span></div>`;
   } catch (e) {
     box.innerHTML = gxErr("Galerie indisponible", e.message);
   }
 }
 
 Object.assign(ACTIONS, {
+  // Lecture à la demande : le lecteur natif n'apparaît qu'après un clic
+  "video-play": (el) => {
+    const media = el.closest(".gx-media");
+    const v = media && media.querySelector("video");
+    if (!v) return;
+    v.controls = true;
+    media.classList.add("is-playing");
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { media.classList.remove("is-playing"); });
+  },
   // Le serveur envoie la vidéo par morceaux : on les réunit ici, puis on télécharge le fichier complet
   "video-download": async (el) => {
     const src = el.dataset.src;
-    const label = el.textContent;
-    el.disabled = true; el.textContent = "Téléchargement…";
+    el.disabled = true; el.classList.add("is-busy"); el.setAttribute("aria-busy", "true");
     try {
       const parts = [];
       let start = 0, total = null;
@@ -4742,7 +4895,7 @@ Object.assign(ACTIONS, {
     } catch (e) {
       toast("Téléchargement impossible : " + e.message, true);
     } finally {
-      el.disabled = false; el.textContent = label;
+      el.disabled = false; el.classList.remove("is-busy"); el.removeAttribute("aria-busy");
     }
   },
   "video-generate": async () => {
@@ -4798,7 +4951,7 @@ function vImages(){
   return appShell("/app/images", pageHead("Espace", "Génération d'images", "Décrivez l'image souhaitée, KARAT la génère pour vous.") +
     `<div class="gx-layout">
       <aside class="card gx-form">
-        <p class="muted small" style="margin:0">${esc(imgQuotaText())}</p>
+        <div class="gx-plan"><span class="small muted">${esc(imgQuotaText())}</span></div>
         <div class="gx-lbl">Description</div>
         <textarea id="img-prompt" class="textarea gx-ta" rows="4" maxlength="1000" placeholder="Ex : une affiche de concert, style rétro, couleurs chaudes"></textarea>
         <div class="gx-count"><span id="img-count">0</span> / 1000</div>
@@ -4822,7 +4975,7 @@ function vImages(){
         <div id="img-out"></div>
       </aside>
       <section class="gx-gallery">
-        <div class="gx-gal-h"><h2>Mes images</h2><span class="muted small" id="img-badge"></span></div>
+        <div class="gx-gal-h"><div><h2>Mes images</h2><p class="gx-sub">Conservées sur votre compte, prêtes à télécharger.</p></div><span class="gx-badge" id="img-badge"></span></div>
         <div id="img-list"></div>
       </section>
     </div>`);
@@ -5005,11 +5158,10 @@ window.karatImgErr = async function (el) {
     const txt = (await r.text()).slice(0, 140).replace(/\s+/g, " ");
     info = "HTTP " + r.status + " : " + txt;
   } catch (e) { info = "réseau : " + e.message; }
-  const box = document.createElement("div");
-  box.className = "small";
-  box.style.cssText = "color:#b5483f;margin-top:8px;word-break:break-word";
-  box.textContent = "Image indisponible (" + info + ")";
-  el.replaceWith(box);
+  console.warn("Image indisponible :", info);
+  const media = el.closest(".gx-media");
+  if (media) media.classList.add("gx-broken");
+  el.remove();
 };
 
 /* ---------- Galerie « Mes images » : chaque image générée est conservée sur le site ---------- */
@@ -5027,15 +5179,14 @@ async function loadImages(){
       ? `<div class="gx-grid">${items.map(im => {
           const src = `/.netlify/functions/image-file?email=${who}&id=${enc(im.id)}`;
           return `<article class="gx-card">
-            <div class="gx-media"><img src="${src}" alt="${esc(im.prompt)}" loading="lazy" data-src="${src}" onerror="karatImgErr(this)"></div>
+            <div class="gx-media"><div class="gx-ph" aria-hidden="true">${GX_IMG}</div><img src="${src}" alt="${esc(im.prompt)}" loading="lazy" data-src="${src}" onerror="karatImgErr(this)"><a class="gx-dl" href="${src}" download="karat-image.png" title="Télécharger" aria-label="Télécharger l'image">${GX_DL}</a></div>
             <div class="gx-body">
               <p class="gx-prompt">${esc(im.prompt)}</p>
               <div class="gx-meta">${new Date(im.createdAt).toLocaleString("fr-FR")}</div>
-              <div class="gx-actions"><a class="btn btn-line btn-sm" href="${src}" download="karat-image.png">Télécharger</a></div>
             </div>
           </article>`;
         }).join("")}</div>`
-      : `<p class="muted small">Aucune image pour l'instant.</p>`;
+      : `<div class="gx-empty">${GX_IMG}<b>Aucune image pour l'instant</b><span>Décrivez une image à gauche : elle apparaîtra ici.</span></div>`;
   } catch (e) {
     box.innerHTML = gxErr("Galerie indisponible", e.message);
   }
@@ -5090,7 +5241,9 @@ async function unlimitedSet(on){
     out.innerHTML = `<p class="muted small">${esc(e.message)}</p>`;
   }
 }
-const grantBalance = d => `<p class="muted small" style="margin-top:8px">Solde du compte : ${d.videoCredits} crédit(s) vidéo · ${d.imageBonus} point(s) image · Vidéos illimitées : ${d.videoUnlimited ? "oui" : "non"}</p>`;
+const grantBalance = d => d.videoCredits === undefined
+  ? `<p class="muted small" style="margin-top:8px">Enregistré. Le solde n'a pas pu être relu : cliquez sur « Voir le solde ».</p>`
+  : `<p class="muted small" style="margin-top:8px">Solde du compte : ${d.videoCredits} crédit(s) vidéo · ${d.imageBonus} point(s) image · Vidéos illimitées : ${d.videoUnlimited ? "oui" : "non"}</p>`;
 
 Object.assign(ACTIONS, {
   "grant-send": async () => {
@@ -5110,11 +5263,12 @@ Object.assign(ACTIONS, {
         body: JSON.stringify({ email, type, amount }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || "Attribution refusée");
+      if (!r.ok) throw new Error(d.error || `Attribution refusée (erreur ${r.status})`);
       out.innerHTML = `<p class="small">${amount} ${type === "video" ? "crédit(s) vidéo" : "point(s) image"} attribué(s) à <b>${esc(email)}</b>.</p>${grantBalance(d)}`;
       toast("Attribution enregistrée");
     } catch (e) {
-      out.innerHTML = `<p class="muted small">${esc(e.message)}</p>`;
+      const msg = e instanceof TypeError ? "Connexion impossible, vérifiez votre réseau puis réessayez." : e.message;
+      out.innerHTML = `<p class="small" style="color:#9a3b2e">${esc(msg)}</p>`;
     }
   },
   "unl-on": () => unlimitedSet(true),
