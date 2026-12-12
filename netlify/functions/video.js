@@ -1,17 +1,16 @@
-// KARAT — lancement d'une vidéo (Gemini Omni), pour les abonnés payants (crédits pour les offres sans vidéo incluse).
+// KARAT — lancement d'une vidéo (Gemini Omni), réservé aux abonnés (vidéos incluses chaque semaine).
 // Fournisseur choisi par la variable VIDEO_PROVIDER : « google » (défaut) ou « atlas ».
 //   google : GOOGLE_API_KEY (clé Google AI Studio). La génération tourne dans video-background (arrière-plan).
 //   atlas  : ATLAS_API_KEY, VIDEO_MODEL (défaut google/veo3.1/text-to-video), VIDEO_AUDIO (défaut « true »).
-// Règle : Essentiel inclut 6 vidéos par semaine, Pro 8, Expert 12 ; au-delà, chaque vidéo coûte 1 crédit.
-// Le crédit ou le quota n'est décompté qu'une fois la génération acceptée par le fournisseur.
-// video-result.js suit la génération, sauvegarde la vidéo et rend le crédit si elle échoue.
+// Règle : Essentiel inclut 6 vidéos par semaine, Pro 8, Expert 12 ; au-delà, la génération attend la semaine suivante.
+// Le quota n'est décompté qu'une fois la génération acceptée par le fournisseur.
+// video-result.js suit la génération, sauvegarde la vidéo et rend le quota si elle échoue.
 // Vidéos illimitées : accordées par l'administrateur (page Attributions), sans quota ni crédits.
 //   xai    : XAI_API_KEY, XAI_VIDEO_MODEL (défaut grok-imagine-video-1.5-lite), son inclus sauf VIDEO_AUDIO=false.
-// Variables communes : STRIPE_SECRET_KEY, STRIPE_CREDIT_PLINK, NETLIFY_TOKEN + SITE_ID (si besoin).
+// Variables communes : STRIPE_SECRET_KEY, NETLIFY_TOKEN + SITE_ID (si besoin).
 
 const { getStore } = require("@netlify/blobs");
 const { planFor, cleanEmail } = require("./_shared/acces");
-const { balanceOf, takeCredit } = require("./_shared/credits");
 const { jobKey, refKey, refundOnce } = require("./_shared/videojob");
 const crypto = require("crypto");
 
@@ -20,7 +19,7 @@ const PROVIDER = ["atlas", "xai"].includes((process.env.VIDEO_PROVIDER || "googl
 // Ce fichier ne lance pas la génération : il enregistre la demande puis appelle video-background.js
 const ATLAS_GENERATE = "https://api.atlascloud.ai/api/v1/model/generateVideo";
 const XAI_GENERATE = "https://api.x.ai/v1/videos/generations";
-// Vidéos incluses par semaine selon l'offre (0 = crédits seulement ; Infinity = illimité).
+// Vidéos incluses par semaine selon l'offre (0 = aucune vidéo incluse ; Infinity = illimité).
 // Doit rester identique à VIDEO_WEEKLY dans app.js.
 const VIDEO_WEEKLY = { essentiel: 6, pro: 8, expert: 12, admin: Infinity };
 const RATIOS = ["16:9", "9:16"];
@@ -45,6 +44,26 @@ function isoWeek(d){
   return x.getUTCFullYear() + "-W" + String(week).padStart(2, "0");
 }
 const weekKey = (email) => "videoweek|" + encodeURIComponent(email) + "|" + isoWeek(new Date());
+// Une demande restée en attente ou en cours plus de 20 minutes est perdue : son quota est rendu tout de suite,
+// même si l'abonné ne revient pas la consulter. Les vidéos terminées ne sont jamais touchées.
+const DEMANDE_PERDUE_MS = 20 * 60 * 1000;
+async function rendreDemandesBloquees(email){
+  try {
+    const store = blobStore("karat-videos");
+    const prefix = "job|" + encodeURIComponent(email) + "|";
+    let vues = 0;
+    for await (const page of store.list({ prefix, paginate: true })) {
+      for (const b of (page.blobs || [])) {
+        if (++vues > 300) return;
+        const job = await store.get(b.key, { type: "json" });
+        if (!job || job.refunded || job.source !== "quota") continue;
+        if (job.status !== "queued" && job.status !== "processing") continue;
+        if (Date.now() - (job.createdAt || 0) < DEMANDE_PERDUE_MS) continue;
+        await refundOnce(email, b.key.slice(prefix.length));
+      }
+    }
+  } catch (e) { console.error("KARAT video: rendu des demandes bloquées", e && e.message); }
+}
 // Vidéos illimitées accordées par l'administrateur (admin-grant) : ni quota, ni crédits
 async function isUnlimited(email){
   try {
@@ -87,7 +106,7 @@ exports.handler = async (event) => {
   if (prompt.length < 10) return json(400, { error: "Décrivez la vidéo en quelques phrases" });
   if (DOC_RE.test(prompt)) return json(400, { error: DOC_MSG });
 
-  // Vidéos de 8 secondes en 720p uniquement : c'est le réglage vendu (1 crédit = 1 vidéo de 8 secondes)
+  // Vidéos de 8 secondes en 720p uniquement : c'est le réglage vendu
   const durationSeconds = 8;
   const resolution = "720p";
   const aspectRatio = RATIOS.includes(data.aspectRatio) ? data.aspectRatio : "16:9";
@@ -109,10 +128,13 @@ exports.handler = async (event) => {
   // L'offre est vérifiée sur le serveur, jamais seulement dans le navigateur
   let plan = null;
   try { plan = await planFor(email); } catch (e) { return json(503, { error: "Vérification de l'offre impossible, réessayez" }); }
-  // Sans abonnement : aucune vidéo incluse, la génération se paie uniquement avec des crédits
+  // Sans offre : aucune vidéo incluse, la génération est réservée aux abonnés
   const weekly = plan ? VIDEO_WEEKLY[plan] : 0;
 
-  // Quota inclus cette semaine, sinon crédits
+  // Demandes restées bloquées : le quota est rendu avant de compter la semaine
+  await rendreDemandesBloquees(email);
+
+  // Quota inclus cette semaine
   const store = blobStore("karat-quota");
   const key = weekKey(email);
   let used = 0;
@@ -120,16 +142,11 @@ exports.handler = async (event) => {
   catch (e) { console.error("KARAT video: lecture du compteur", e.message); }
 
   const unlimited = await isUnlimited(email);
-  const source = unlimited ? "illimite" : (used < weekly ? "quota" : "credit");
-  if (source === "credit") {
-    let credits = 0;
-    try { credits = await balanceOf(email); }
-    catch (e) { console.error("KARAT video: lecture des crédits", e.message); return json(503, { error: "Solde de crédits indisponible, réessayez" }); }
-    if (credits < 1) {
-      const incl = (weekly === Infinity || weekly === 0) ? "" : weekly + " vidéos incluses par semaine sont utilisées. ";
-      return json(402, { error: incl + "Achetez des crédits (5 € par vidéo de 8 secondes) pour continuer." });
-    }
+  if (!unlimited) {
+    if (!weekly) return json(402, { error: "Les vidéos sont incluses dans les offres Essentiel, Pro et Expert. Choisissez une offre pour en générer." });
+    if (used >= weekly) return json(402, { error: `Vous avez utilisé vos ${weekly} vidéos de cette semaine. Elles se renouvellent lundi prochain.` });
   }
+  const source = unlimited ? "illimite" : "quota";
 
   // Appel du fournisseur choisi
   let name = null, why = "", busy = false;
@@ -185,7 +202,7 @@ exports.handler = async (event) => {
 
   if (!name) {
     // Limite de débit atteinte chez le fournisseur : message clair, et aucun crédit n'est débité
-    if (busy) return json(503, { error: "Le service vidéo est très sollicité en ce moment. Réessayez dans quelques minutes : aucun crédit n'a été débité." });
+    if (busy) return json(503, { error: "Le service vidéo est très sollicité en ce moment. Réessayez dans quelques minutes : votre quota n'a pas été consommé." });
     return json(502, { error: "Le service vidéo a refusé la demande" + (why ? " : " + String(why).slice(0, 200) : "") });
   }
 
@@ -199,7 +216,7 @@ exports.handler = async (event) => {
       if (refs.length) await vstore.setJSON(refKey(email, sid), { refs });
     } catch (e) {
       console.error("KARAT video: écriture de la demande", e.message);
-      return json(503, { error: "Demande impossible à enregistrer, réessayez. Aucun crédit n'a été débité." });
+      return json(503, { error: "Demande impossible à enregistrer, réessayez. Votre quota n'a pas été consommé." });
     }
   } else {
     // On garde les informations de la demande, pour les retrouver quand la vidéo est prête
@@ -214,17 +231,14 @@ exports.handler = async (event) => {
   if (source === "quota") {
     try { await store.setJSON(key, { n: used + 1 }); }
     catch (e) { console.error("KARAT video: écriture du compteur", e.message); }
-  } else if (source === "credit") {
-    try { await takeCredit(email); }
-    catch (e) { console.error("KARAT video: décompte du crédit", e.message); }
   }
 
   if (isOmni) {
     const started = await startBackground(event, email, name);
     if (!started) {
-      // Le lancement a échoué : le quota ou le crédit est rendu tout de suite
+      // Le lancement a échoué : le quota est rendu tout de suite
       await refundOnce(email, sid);
-      return json(503, { error: "Le service vidéo est indisponible, réessayez. Aucun crédit n'a été débité." });
+      return json(503, { error: "Le service vidéo est indisponible, réessayez. Votre quota n'a pas été consommé." });
     }
   }
 
