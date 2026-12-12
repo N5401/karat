@@ -3071,7 +3071,9 @@ function vAuth(_m, q){
    CONNEXION
    ===================================================================== */
 const googleOn = () => !!CONFIG.GOOGLE_CLIENT_ID && !CONFIG.GOOGLE_CLIENT_ID.startsWith("REMPLACER");
-const setErr = m => { const el = $("#authErr"); if (el) el.textContent = m || ""; };
+// Le message d'envoi du code n'est plus affiché (le formulaire reste en place)
+const MSG_CODE_NON_ENVOYE = "Le code n'a pas pu être envoyé. Réessayez.";
+const setErr = m => { const el = $("#authErr"); if (el) el.textContent = (m && m !== MSG_CODE_NON_ENVOYE) ? m : ""; };
 const nextTarget = () => currentRoute().q.get("next") || "/app/chat";
 
 function startSession(s, isNew){
