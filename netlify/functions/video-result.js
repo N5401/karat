@@ -19,7 +19,7 @@ const XAI_ID = /^xai:[\w-]{4,120}$/;
 const SAVE_FAILED = "La vidéo est prête mais n'a pas pu être enregistrée.";
 const SAVING_MAX_MS = 10 * 60 * 1000;   // au-delà, un enregistrement bloqué est considéré comme perdu
 const READY_MAX_MS = 3 * 60 * 1000;    // prête depuis plus de 3 minutes sans enregistrement : on arrête
-const NOT_STARTED = "La vidéo est prête mais son enregistrement n'a pas démarré. Aucun crédit n'a été débité.";
+const NOT_STARTED = "La vidéo est prête mais son enregistrement n'a pas démarré. Votre quota n'a pas été consommé.";
 const saveBackground = require("./video-save-background");   // secours : enregistrement sur place
 
 const blobStore = (name) => (process.env.NETLIFY_TOKEN && process.env.SITE_ID)
@@ -121,10 +121,10 @@ exports.handler = async (event) => {
     if (!job) return json(200, { status: "failed", error: "Demande de vidéo introuvable." });
     if (job.status === "failed") return json(200, { status: "failed", error: job.error || "La génération a échoué" });
     if (job.status === "done") return json(200, { status: "failed", error: "La vidéo est prête mais introuvable. Réessayez." });
-    // En attente ou en cours : au-delà de 20 minutes, la génération est considérée comme perdue, et le crédit est rendu
+    // En attente ou en cours : au-delà de 20 minutes, la génération est considérée comme perdue, et le quota est rendu
     if (Date.now() - (job.createdAt || 0) > 20 * 60 * 1000) {
       await refundOnce(email, id);
-      return json(200, { status: "failed", error: "La génération a expiré. Aucun crédit n'a été débité." });
+      return json(200, { status: "failed", error: "La génération a expiré. Votre quota n'a pas été consommé." });
     }
     return json(200, { status: "processing" });
   }
@@ -151,12 +151,12 @@ exports.handler = async (event) => {
   }
 
   if (st.state === "processing") {
-    // Au-delà de 20 minutes, la génération est considérée comme perdue : le crédit est rendu
+    // Au-delà de 20 minutes, la génération est considérée comme perdue : le quota est rendu
     let jb = null;
     try { jb = await store.get(jk, { type: "json" }); } catch (e) { console.error("KARAT video-result: lecture de la demande", e.message); }
     if (jb && Date.now() - (jb.createdAt || 0) > 20 * 60 * 1000) {
       await refundOnce(email, id);
-      return json(200, { status: "failed", error: "La génération a expiré. Aucun crédit n'a été débité." });
+      return json(200, { status: "failed", error: "La génération a expiré. Votre quota n'a pas été consommé." });
     }
     return json(200, { status: "processing" });
   }
@@ -174,7 +174,7 @@ exports.handler = async (event) => {
     return json(200, { status: "failed", error: jb.error || SAVE_FAILED });
   }
   if (jb.status === "saving") {
-    // Enregistrement bloqué depuis plus de 10 minutes : le crédit est rendu
+    // Enregistrement bloqué depuis plus de 10 minutes : le quota est rendu
     if (Date.now() - (jb.savingAt || 0) > SAVING_MAX_MS) {
       await store.setJSON(jk, { ...jb, status: "failed", error: SAVE_FAILED }).catch(() => {});
       await refundOnce(email, id);
@@ -183,7 +183,7 @@ exports.handler = async (event) => {
     return json(200, { status: "processing" });
   }
   if (jb.status === "ready" && Date.now() - (jb.readyAt || 0) > READY_MAX_MS) {
-    // Prête depuis plus de 3 minutes sans enregistrement lancé : on arrête et le crédit est rendu
+    // Prête depuis plus de 3 minutes sans enregistrement lancé : on arrête et le quota est rendu
     await store.setJSON(jk, { ...jb, status: "failed", error: NOT_STARTED }).catch(() => {});
     await refundOnce(email, id);
     return json(200, { status: "failed", error: NOT_STARTED });
