@@ -3833,7 +3833,7 @@ function vAdminOverview(){
   return appShell("/admin", pageHead("Administration", "Vue d'ensemble", "L'état de votre activité en un coup d'œil.") +
     `<div class="card" style="margin-bottom:18px"><div class="card-h"><h3>Actions rapides</h3></div>
       <div class="row" style="gap:10px;flex-wrap:wrap">
-        <a class="btn btn-line btn-sm" href="#/admin/attributions">Vidéos illimitées et crédits</a>
+        <a class="btn btn-line btn-sm" href="#/admin/attributions">Vidéos illimitées et points images</a>
         <a class="btn btn-line btn-sm" href="#/admin/annonces">Publier une annonce</a>
         <a class="btn btn-line btn-sm" href="#/admin/avis">Modérer les avis</a>
         <a class="btn btn-line btn-sm" href="#/admin/utilisateurs">Chercher un compte</a>
@@ -5160,15 +5160,14 @@ async function loadImages(){
     box.innerHTML = gxErr("Galerie indisponible", e.message);
   }
 }
-/* ---------- Administration : attribution de crédits vidéo et de points images, par e-mail ---------- */
+/* ---------- Administration : points images et vidéos illimitées, par e-mail ---------- */
 function vAdminGrants(){
-  return appShell("/admin/attributions", pageHead("Administration", "Attributions", "Ajoutez des crédits vidéo ou des points images au compte d'un utilisateur, à partir de son adresse e-mail.") +
+  return appShell("/admin/attributions", pageHead("Administration", "Attributions", "Accordez des points images ou les vidéos illimitées à un compte, à partir de son adresse e-mail.") +
     `<div class="grid g2" style="align-items:start">
       <div class="card">
         <div class="card-h"><h3>Attribuer</h3></div>
         <div class="field" style="margin-bottom:14px"><label for="gr-email">E-MAIL DU COMPTE</label><input id="gr-email" class="input" type="email" placeholder="client@exemple.fr" /></div>
-        <div class="field" style="margin-bottom:14px"><label for="gr-type">TYPE</label><select id="gr-type" class="select" style="width:100%;height:44px"><option value="video">Crédits vidéo (1 crédit = 1 vidéo de 8 secondes)</option><option value="image">Points images (en plus du quota du jour)</option></select></div>
-        <div class="field" style="margin-bottom:14px"><label for="gr-amount">QUANTITÉ</label><input id="gr-amount" class="input" type="number" min="1" max="1000" value="1" /></div>
+        <div class="field" style="margin-bottom:14px"><label for="gr-amount">POINTS IMAGES (EN PLUS DU QUOTA DU JOUR)</label><input id="gr-amount" class="input" type="number" min="1" max="1000" value="1" /></div>
         <div class="field" style="margin-bottom:18px"><label for="gr-token">JETON ADMINISTRATEUR</label><input id="gr-token" class="input" type="password" value="${esc(adminToken())}" placeholder="Votre jeton" /></div>
         <div class="row" style="gap:10px;flex-wrap:wrap">
           <button class="btn btn-accent" data-action="grant-send">Attribuer</button>
@@ -5178,14 +5177,14 @@ function vAdminGrants(){
           <button class="btn btn-accent" data-action="unl-on">Vidéos illimitées : activer</button>
           <button class="btn btn-line" data-action="unl-off">Retirer</button>
         </div>
-        <p class="muted small" style="margin-top:10px">Les vidéos illimitées ne consomment ni quota ni crédits. Entrez l'e-mail du compte, puis activez ou retirez l'accès.</p>
+        <p class="muted small" style="margin-top:10px">Les vidéos illimitées ne consomment pas le quota hebdomadaire. Entrez l'e-mail du compte, puis activez ou retirez l'accès.</p>
         <div id="gr-result" style="margin-top:16px"></div>
       </div>
       <div class="card">
         <div class="card-h"><h3>Comment ça marche</h3></div>
-        <p class="muted small">Les crédits vidéo s'ajoutent au solde du compte et servent à la prochaine génération. Les points images s'ajoutent après le quota quotidien de l'offre.</p>
+        <p class="muted small">Les points images s'ajoutent après le quota quotidien de l'offre.</p>
         <p class="muted small" style="margin-top:10px">Aucun e-mail n'est envoyé au client : prévenez-le vous-même.</p>
-        <p class="muted small" style="margin-top:10px">Vidéos illimitées : le compte génère autant de vidéos qu'il veut, sans quota ni crédits, jusqu'à ce que vous retiriez l'accès.</p>
+        <p class="muted small" style="margin-top:10px">Vidéos illimitées : le compte génère autant de vidéos qu'il veut, sans quota hebdomadaire, jusqu'à ce que vous retiriez l'accès.</p>
       </div>
     </div>`);
 }
@@ -5212,12 +5211,12 @@ async function unlimitedSet(on){
 }
 const grantBalance = d => d.videoCredits === undefined
   ? `<p class="muted small" style="margin-top:8px">Enregistré. Le solde n'a pas pu être relu : cliquez sur « Voir le solde ».</p>`
-  : `<p class="muted small" style="margin-top:8px">Solde du compte : ${d.videoCredits} crédit(s) vidéo · ${d.imageBonus} point(s) image · Vidéos illimitées : ${d.videoUnlimited ? "oui" : "non"}</p>`;
+  : `<p class="muted small" style="margin-top:8px">Points images du compte : ${d.imageBonus} · Vidéos illimitées : ${d.videoUnlimited ? "oui" : "non"}</p>`;
 
 Object.assign(ACTIONS, {
   "grant-send": async () => {
     const email = ($("#gr-email")?.value || "").trim();
-    const type = $("#gr-type")?.value === "image" ? "image" : "video";
+    const type = "image";
     const amount = Math.floor(Number($("#gr-amount")?.value || 0));
     const tok = ($("#gr-token")?.value || "").trim();
     const out = $("#gr-result");
@@ -5233,7 +5232,7 @@ Object.assign(ACTIONS, {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || `Attribution refusée (erreur ${r.status})`);
-      out.innerHTML = `<p class="small">${amount} ${type === "video" ? "crédit(s) vidéo" : "point(s) image"} attribué(s) à <b>${esc(email)}</b>.</p>${grantBalance(d)}`;
+      out.innerHTML = `<p class="small">${amount} point(s) image attribué(s) à <b>${esc(email)}</b>.</p>${grantBalance(d)}`;
       toast("Attribution enregistrée");
     } catch (e) {
       const msg = e instanceof TypeError ? "Connexion impossible, vérifiez votre réseau puis réessayez." : e.message;
