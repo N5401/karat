@@ -2166,8 +2166,6 @@ const CONFIG = {
     pro:       "https://buy.stripe.com/3cI3cncpyfxw4A51a35c407",
     expert:    "https://buy.stripe.com/fZu6oz61a5WWfeJ2e75c408"
   },
-  CREDIT_LINK: "https://buy.stripe.com/8x24grblu0CC1nT05Z5c409",   // lien Stripe « KARAT 1 CREDIT » (paiement unique, quantité ajustable, 5 € le crédit)
-  CREDITS_ENDPOINT: "/.netlify/functions/credits",   // solde de crédits de l'abonné
   VERIFY_ENDPOINT: "/.netlify/functions/abo",   // serveur qui confirme l'abonnement après paiement (webhook Stripe)
   AI_ENDPOINT: "/.netlify/functions/ai-background",  // moteur IA réel (réponses longues, en arrière-plan)
   AI_RESULT: "/.netlify/functions/ai-result",        // récupère la réponse une fois prête
@@ -2439,7 +2437,7 @@ function afterRender(path){
   if (path === "/admin/annonces") fillAnnonceList();
   if (path === "/"){ startAvis(); startHome(); }
   if (path === "/admin/avis") fillAdminAvis();
-  if (path === "/app/video"){ loadVideos(); loadCredits(); }
+  if (path === "/app/video"){ loadVideos(); }
   if (path === "/app/images") loadImages();
 }
 
@@ -2689,7 +2687,7 @@ const UPDATES = [
     bullets: ["Accueil enrichi : publics visés, sécurité, dernières mises à jour", "Panneau d'administration revu, avec les mêmes données", "Une page dédiée à ces mises à jour"] },
   { date: "Octobre 2026", tag: "Vidéos", title: "Vidéos IA incluses chaque semaine",
     text: "Chaque abonnement inclut des vidéos IA de 8 secondes, avec le son. Le quota se renouvelle chaque semaine.",
-    bullets: ["Essentiel : 6 vidéos par semaine", "Pro : 8 vidéos par semaine", "Expert : 12 vidéos par semaine", "Au-delà du quota : 1 crédit par vidéo, soit 5 €"] },
+    bullets: ["Essentiel : 6 vidéos par semaine", "Pro : 8 vidéos par semaine", "Expert : 12 vidéos par semaine"] },
   { date: "Octobre 2026", tag: "Administration", title: "Tous les comptes visibles",
     text: "L'administrateur voit désormais les personnes inscrites, quel que soit l'appareil utilisé pour créer leur compte.",
     bullets: ["Nom, e-mail, téléphone et mode de connexion", "Date d'inscription et dernière connexion", "Les abonnés restent suivis dans l'onglet Abonnements"] },
@@ -2966,7 +2964,6 @@ function vPricing(){
       <button class="btn ${billing === "an" ? "btn-accent" : "btn-line"} btn-sm" data-action="billing" data-period="an">Annuel · 2 mois offerts</button>
     </div>
     <div class="plans">${["essentiel", "pro", "expert"].map(planCard).join("")}</div>
-    <div class="card credit-offer"><div><h3>Crédits vidéo</h3><p>5 € le crédit, soit une vidéo de 8 secondes. Ouverts à tout le monde, avec ou sans abonnement.</p></div>${CONFIG.CREDIT_LINK ? `<a class="btn btn-line" href="${creditUrl()}">Acheter des crédits</a>` : ""}</div>
     <p class="small muted" style="text-align:center;margin-top:22px">Version gratuite, sans limite de durée : messages et images limités, avec des réponses courtes. Pour aller plus loin, choisissez une offre ci-dessus.</p>
   </div></section>
   <section class="section" style="padding-top:20px"><div class="wrap" style="max-width:820px">
@@ -4640,8 +4637,8 @@ function videoIncludedText(){
   const p = currentPlan();
   if (p === "admin") return "Accès administrateur : vidéos illimitées.";
   const n = VIDEO_WEEKLY[p];
-  if (!n) return "Vidéos à l'unité : 1 crédit par vidéo.";
-  return `Offre ${PLANS[p].name} : ${n} vidéo${n > 1 ? "s" : ""} par semaine incluse${n > 1 ? "s" : ""}, puis des crédits.`;
+  if (!n) return "Choisissez une offre pour générer des vidéos : chaque offre en inclut par semaine.";
+  return `Offre ${PLANS[p].name} : ${n} vidéo${n > 1 ? "s" : ""} par semaine incluse${n > 1 ? "s" : ""}.`;
 }
 function isExpertPlan(){ const p = currentPlan(); return p === "expert" || p === "admin"; }
 /* ---------- Pages Images et Vidéos : mise en page en deux colonnes, cartes, états ---------- */
@@ -4735,7 +4732,7 @@ function vVideo(){
   const body = session
     ? `<div class="gx-layout">
         <aside class="card gx-form">
-          <div class="gx-plan"><span class="small muted">${esc(videoIncludedText())}</span><span class="small">Crédits disponibles : <b id="credit-balance">…</b></span></div>
+          <div class="gx-plan"><span class="small muted">${esc(videoIncludedText())}</span></div>
           ${buy}
           ${vidRefBlock()}
           <div class="gx-lbl">Description</div>
@@ -4763,34 +4760,6 @@ function vVideo(){
   return appShell("/app/video", pageHead("Espace", "Génération de vidéos", "Décrivez la vidéo, KARAT la génère pour vous.") + body);
 }
 
-// Solde de crédits vidéo, affiché sur la page Vidéos
-function creditUrl(){
-  const u = new URL(CONFIG.CREDIT_LINK);
-  if (session) u.searchParams.set("prefilled_email", session.email);
-  return u.toString();
-}
-async function loadCredits(){
-  const el = $("#credit-balance");
-  if (!el || !session) return;
-  const lire = async () => {
-    const r = await fetch(`${CONFIG.CREDITS_ENDPOINT}?email=${enc(session.email)}`, { cache: "no-store" });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "indisponible");
-    return d;
-  };
-  try{
-    el.textContent = "…";
-    let d;
-    try { d = await lire(); }
-    catch (e) { await new Promise(res => setTimeout(res, 1500)); d = await lire(); }   // une seconde tentative
-    if (!el.isConnected) return;
-    el.textContent = d.unlimited ? "illimités" : String(d.credits);
-  }catch(e){
-    if (!el.isConnected) return;
-    el.textContent = "indisponible";
-    el.title = e && e.message && e.message !== "indisponible" ? e.message : "Rechargez la page dans un instant.";
-  }
-}
 
 /* ---------- Compteur de visiteurs en ligne (anonyme, sans compte) ---------- */
 let onlineCount = null;
@@ -4900,7 +4869,7 @@ Object.assign(ACTIONS, {
   },
   "video-generate": async () => {
     if (!session) return go("/connexion?next=/app/video");
-    // Ouvert à tous : sans vidéos incluses, la génération se paie en crédits (le serveur vérifie le solde)
+    // Génération réservée aux offres : le serveur vérifie l'offre et le quota hebdomadaire
     const prompt = ($("#vid-prompt")?.value || "").trim();
     const out = $("#vid-out");
     if (prompt.length < 10) return toast("Décrivez la vidéo en quelques phrases", true);
@@ -4927,10 +4896,10 @@ Object.assign(ACTIONS, {
         const st = await s.json().catch(() => ({}));
         if (!s.ok || st.status === "failed") throw new Error(st.error || "La génération a échoué");
         if (st.status === "completed"){
-          const restant = d.remaining === null || d.remaining === undefined ? "" : `<p class="muted small" style="margin-top:12px">Il vous reste ${d.remaining} vidéo${d.remaining > 1 ? "s" : ""} cette semaine.</p>`;
+          const restant = d.remaining === null || d.remaining === undefined ? "" : `<p class="muted small" style="margin-top:12px">Il vous reste ${d.remaining} vidéo${d.remaining > 1 ? "s" : ""} sur ${VIDEO_WEEKLY[currentPlan()] || ""} cette semaine.</p>`;
           $("#vid-out").innerHTML = `<div class="gx-state">Vidéo prête</div>${gxBar("vid-bar")}<p class="small" style="margin:10px 0 0">Elle est enregistrée dans « Mes vidéos ».</p>${restant}`;
           const done = $("#vid-bar"); if (done) done.style.width = "100%";
-          loadVideos(); loadCredits();
+          loadVideos();
           return;
         }
       }
@@ -5127,7 +5096,7 @@ Object.assign(ACTIONS, {
   "vid-ref-pick": () => { const f = $("#vidRefFile"); if (f) f.click(); },
   "vid-ref-remove": el => {
     const pr = ($("#vid-prompt") || {}).value || "";
-    vidRefList().splice(Number(el.dataset.index), 1); render(); loadVideos(); loadCredits();
+    vidRefList().splice(Number(el.dataset.index), 1); render(); loadVideos();
     const t = $("#vid-prompt"); if (t) t.value = pr;
   },
 });
@@ -5147,7 +5116,7 @@ document.addEventListener("change", async e => {
     catch (err) { toast(`« ${file.name} » n'a pas pu être lue. Essayez une photo JPG ou PNG.`, true); }
   }
   if (files.length > libres) toast("Une seule image est gardée", true);
-  if (ajoutees) { render(); loadVideos(); loadCredits(); const t = $("#vid-prompt"); if (t) t.value = pr; }
+  if (ajoutees) { render(); loadVideos(); const t = $("#vid-prompt"); if (t) t.value = pr; }
 });
 
 /* Si une image de la galerie ne s'affiche pas, affiche la réponse exacte du serveur (utile pour le diagnostic) */
